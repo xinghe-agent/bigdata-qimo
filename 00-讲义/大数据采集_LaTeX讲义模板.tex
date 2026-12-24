@@ -1,0 +1,361 @@
+% !TEX program = xelatex
+% ============================================================
+%  大数据采集 · 开卷考试讲义模板
+%  编译方式：XeLaTeX（Overleaf 中 Compiler 选 XeLaTeX）
+%  用法：把每章的「知识点 / 代码模板 / 简答题模板」填进去即可，
+%        页码会自动生成，正文从静态网页爬取开始。
+% ============================================================
+\documentclass[11pt,a4paper]{ctexart}
+
+% ---------- 页面与字体 ----------
+\usepackage[margin=2cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\usepackage{parskip}              % 段间空行，不缩进（速查更清楚）
+
+% ---------- 常用包 ----------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}             % 三线表
+\usepackage{longtable}            % 跨页表格
+\usepackage{array}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=2em,itemsep=2pt,topsep=3pt}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue]{hyperref}
+
+% ---------- 颜色 ----------
+\usepackage{xcolor}
+\definecolor{mainblue}{RGB}{31,78,120}
+\definecolor{lightblue}{RGB}{222,235,247}
+\definecolor{lightyellow}{RGB}{255,242,204}
+\definecolor{lightred}{RGB}{252,228,228}
+\definecolor{lightgreen}{RGB}{226,239,218}
+\definecolor{codegray}{RGB}{245,245,245}
+
+% ---------- 标题样式 ----------
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{mainblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% ---------- 页眉页脚 ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small 大数据采集 · 开卷讲义}
+\fancyhead[R]{\small 邢贺}
+\fancyfoot[C]{\small 第 \thepage\ 页}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- 知识点 / 易错点 / 简答题 盒子 ----------
+\usepackage[most]{tcolorbox}
+\newtcolorbox{knowledge}[1][]{   % 知识点：蓝框
+  colback=lightblue, colframe=mainblue, fonttitle=\bfseries,
+  title=知识点, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+\newtcolorbox{warningbox}[1][]{  % 易错点：红框
+  colback=lightred, colframe=red!60!black, fonttitle=\bfseries,
+  title=易错点, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+\newtcolorbox{answerbox}[1][]{   % 简答题模板：黄框
+  colback=lightyellow, colframe=orange!70!black, fonttitle=\bfseries,
+  title=简答题模板, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+\newtcolorbox{designbox}[1][]{   % 设计题模板：绿框
+  colback=lightgreen, colframe=green!50!black, fonttitle=\bfseries,
+  title=设计题模板, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+
+% ---------- 代码排版 ----------
+\usepackage{listings}
+\lstdefinestyle{pythonstyle}{
+  language=Python,
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  stringstyle=\color{red!60!black},
+  commentstyle=\color{green!50!black}\itshape,
+  numbers=left, numberstyle=\tiny\color{gray},
+  numbersep=6pt, frame=single, rulecolor=\color{gray!40},
+  breaklines=true, showstringspaces=false,
+  tabsize=4, xleftmargin=14pt,
+}
+\lstdefinestyle{shellstyle}{
+  language=bash,
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!50!black}\itshape,
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, showstringspaces=false, xleftmargin=4pt,
+}
+% 用法：
+% \begin{lstlisting}[style=pythonstyle,caption={requests 抓取模板}]
+% 代码写在这里
+% \end{lstlisting}
+
+% ============================================================
+\begin{document}
+
+% ============================================================
+\section{静态网页爬取}
+
+\section{概述}
+
+\begin{knowledge}
+数据采集的三大要点：\textbf{全面性、实时性、准确性}（按老师 PPT 原话填）。
+典型采集方法：系统日志采集、分布式消息（Kafka）、ETL、网络爬虫。
+\end{knowledge}
+
+\begin{answerbox}
+\textbf{问：什么是大数据采集？}\\
+答：大数据采集是指从传感器、日志文件、Web 页面、数据库等数据源中，
+利用爬虫、日志采集框架、消息系统等技术，获取原始数据并传输到
+存储系统的过程，是大数据处理流程的第一步，后续依次为数据预处理、
+数据存储、数据分析与可视化。
+\end{answerbox}
+
+% ============================================================
+\section{Python 数据操作基础}
+
+\begin{knowledge}
+常用数据类型：int、float、str、list、tuple、dict、set。
+文件读写：\texttt{open()} 配合 \texttt{with} 自动关闭；
+CSV 用 \texttt{csv} 模块或 pandas 的 \texttt{read\_csv / to\_csv}。
+\end{knowledge}
+
+\begin{lstlisting}[style=pythonstyle,caption={文件与 CSV 读写模板}]
+import csv
+
+# 写 CSV
+with open('data.csv', 'w', newline='', encoding='utf-8') as f:
+    writer = csv.writer(f)
+    writer.writerow(['title', 'price'])      # 表头
+    writer.writerow(['示例', 99])
+
+# 读 CSV
+with open('data.csv', encoding='utf-8') as f:
+    for row in csv.DictReader(f):
+        print(row['title'], row['price'])
+\end{lstlisting}
+
+% ============================================================
+\section{网络数据采集（爬虫）}
+
+\subsection{HTTP 基础}
+
+\begin{knowledge}
+请求方法：GET（取数据）、POST（提交数据）。
+状态码：200 成功，301/302 重定向，403 禁止访问，404 不存在，500 服务器错误。
+请求头关键字段：\texttt{User-Agent}（伪装浏览器）、\texttt{Cookie}（登录状态）、
+\texttt{Referer}（来源页面）。
+\end{knowledge}
+
+\subsection{requests + BeautifulSoup}
+
+\begin{lstlisting}[style=pythonstyle,caption={静态页面抓取模板（最常用）}]
+import requests
+from bs4 import BeautifulSoup
+
+url = 'https://example.com/list'
+headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+resp = requests.get(url, headers=headers, timeout=10)
+resp.encoding = resp.apparent_encoding   # 防乱码
+
+soup = BeautifulSoup(resp.text, 'html.parser')
+for item in soup.select('div.item'):     # CSS 选择器
+    title = item.select_one('h2 a').get_text(strip=True)
+    link = item.select_one('h2 a')['href']
+    print(title, link)
+\end{lstlisting}
+
+\subsection{XPath}
+
+\begin{lstlisting}[style=pythonstyle,caption={lxml + XPath 模板}]
+from lxml import etree
+import requests
+
+html = requests.get(url, headers=headers).text
+tree = etree.HTML(html)
+titles = tree.xpath('//div[@class="item"]/h2/a/text()')
+links  = tree.xpath('//div[@class="item"]/h2/a/@href')
+\end{lstlisting}
+
+\begin{knowledge}
+XPath 速查：\texttt{//} 全文查找，\texttt{/} 子节点，\texttt{@} 属性，
+\texttt{text()} 文本，\texttt{[@class="x"]} 按属性筛选，
+\texttt{[contains(text(),"关键词")]} 按文本包含筛选。
+\end{knowledge}
+
+\subsection{爬虫策略}
+
+\begin{knowledge}
+深度优先（DFS）：沿一条链接走到底再回溯，占用内存小，可能陷入深层页面。\\
+广度优先（BFS）：逐层抓取，先抓离种子最近的页面，适合抓全站浅层重要页面，
+但队列占用大。
+\end{knowledge}
+
+\begin{warningbox}
+反爬应对：加 \texttt{User-Agent}、控制请求间隔（\texttt{time.sleep}）、
+使用代理 IP、处理验证码、遵守 \texttt{robots.txt}。
+动态页面（JS 渲染）用 Selenium 或找接口（Network 面板看 XHR 请求）。
+\end{warningbox}
+
+% ============================================================
+\section{Scrapy 框架}
+
+\begin{knowledge}
+五大组件：\textbf{Engine}（引擎，调度中心）、\textbf{Scheduler}（调度器，请求队列）、
+\textbf{Downloader}（下载器）、\textbf{Spider}（解析提取）、
+\textbf{Item Pipeline}（清洗、去重、存储）。
+数据流：Spider 的请求经 Engine 交 Scheduler 入队，Downloader 下载后
+经 Engine 回 Spider 解析，Item 经 Engine 交 Pipeline 处理。
+Spider 与 Pipeline 不直接通信，必须经过 Engine。
+\end{knowledge}
+
+\begin{lstlisting}[style=shellstyle,caption={Scrapy 常用命令}]
+pip install scrapy
+scrapy startproject myproject
+cd myproject
+scrapy genspider example example.com
+scrapy crawl example -o data.csv
+\end{lstlisting}
+
+\begin{lstlisting}[style=pythonstyle,caption={Spider 模板}]
+import scrapy
+
+class ExampleSpider(scrapy.Spider):
+    name = 'example'
+    start_urls = ['https://example.com/list']
+
+    def parse(self, response):
+        for item in response.css('div.item'):
+            yield {
+                'title': item.css('h2 a::text').get(),
+                'link': response.urljoin(item.css('h2 a::attr(href)').get()),
+            }
+        # 翻页
+        next_page = response.css('a.next::attr(href)').get()
+        if next_page:
+            yield response.follow(next_page, self.parse)
+\end{lstlisting}
+
+% ============================================================
+\section{数据预处理}
+
+\begin{knowledge}
+目的：提高数据质量，提升挖掘准确度。
+四大流程（按顺序）：\textbf{数据清洗 → 数据集成 → 数据变换 → 数据归约}。
+清洗处理：缺失值（删除/填充均值/插值）、异常值、重复值、格式不一致。
+\end{knowledge}
+
+\begin{lstlisting}[style=pythonstyle,caption={pandas 清洗模板}]
+import pandas as pd
+
+df = pd.read_csv('data.csv')
+df = df.drop_duplicates()                 # 去重
+df['price'] = df['price'].fillna(df['price'].mean())  # 缺失填充
+df = df.dropna(subset=['title'])          # 关键列缺失则删行
+df.to_csv('clean.csv', index=False)
+\end{lstlisting}
+
+% ============================================================
+\section{数据库与 Python 连接}
+
+\begin{lstlisting}[style=pythonstyle,caption={pymysql 存取模板}]
+import pymysql
+
+conn = pymysql.connect(host='localhost', user='root',
+                       password='123456', database='test',
+                       charset='utf8mb4')
+cursor = conn.cursor()
+cursor.execute(
+    'INSERT INTO books(title, price) VALUES (%s, %s)', ('示例', 99))
+conn.commit()
+cursor.execute('SELECT * FROM books')
+print(cursor.fetchall())
+cursor.close()
+conn.close()
+\end{lstlisting}
+
+\begin{warningbox}
+SQL 拼接要用参数化（\texttt{\%s} 占位），不要用字符串拼接，防注入也防引号报错。
+\end{warningbox}
+
+% ============================================================
+\section{采集框架：Sqoop / Kafka / Flume}
+
+\begin{table}[h]
+  \centering
+  \caption{三大框架对比（设计题选型速查）}
+  \begin{tabular}{lll}
+    \toprule
+    框架 & 定位 & 典型场景 \\
+    \midrule
+    Sqoop & RDBMS $\leftrightarrow$ Hadoop/Hive 数据迁移 & MySQL 数据导入 HDFS/Hive \\
+    Kafka & 分布式消息队列（发布/订阅） & 日志收集、实时流处理缓冲 \\
+    Flume & 分布式日志采集、聚合、传输 & 服务器日志实时采集到 HDFS/Kafka \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{knowledge}
+\textbf{Kafka 组件}：Producer（生产者）、Broker（服务器）、
+Topic（主题分类）、Consumer（消费者）、Partition（分区，并行与容错）。\\
+\textbf{Flume 组件}：Source（数据源）→ Channel（通道，缓存）→ Sink（数据槽，输出）。
+一个 Source 可对应多个 Channel；Channel 分 Memory（快、易丢）与 File（可靠）两种。
+\end{knowledge}
+
+\begin{lstlisting}[style=shellstyle,caption={Sqoop 导入导出命令}]
+# MySQL -> HDFS
+sqoop import --connect jdbc:mysql://localhost:3306/test \
+  --username root --password 123456 \
+  --table books --target-dir /data/books -m 1
+
+# HDFS -> MySQL
+sqoop export --connect jdbc:mysql://localhost:3306/test \
+  --username root --password 123456 \
+  --table books --export-dir /data/books
+\end{lstlisting}
+
+\begin{lstlisting}[style=shellstyle,caption={Flume 配置模板（spooldir -> HDFS）}]
+agent.sources = fileSrc
+agent.channels = memCh
+agent.sinks = hdfsSink
+
+agent.sources.fileSrc.type = spooldir
+agent.sources.fileSrc.spoolDir = /home/student/logs
+agent.sources.fileSrc.channels = memCh
+
+agent.channels.memCh.type = memory
+agent.channels.memCh.capacity = 1000
+
+agent.sinks.hdfsSink.type = hdfs
+agent.sinks.hdfsSink.hdfs.path = hdfs://localhost:9000/flume/logs
+agent.sinks.hdfsSink.channel = memCh
+\end{lstlisting}
+
+% ============================================================
+\section{设计题模板}
+
+\begin{designbox}
+\textbf{场景选型口诀}：\\
+有现成关系数据库要进 Hadoop → \textbf{Sqoop}；\\
+日志实时采集、要削峰缓冲 → \textbf{Flume + Kafka}；\\
+没有原始数据、从网站获取 → \textbf{Scrapy}（大规模用 Scrapy-Redis 分布式）。\\[4pt]
+\textbf{答题结构}：数据源分析 → 工具选型及理由 → 采集流程（画图）→
+预处理 → 存储 → 异常与容错处理。
+\end{designbox}
+
+% ============================================================
+\section*{附录：考前一页速查}
+\addcontentsline{toc}{section}{附录：考前一页速查}
+
+\begin{itemize}
+  \item Scrapy 五大组件与数据流向（第 4 节）
+  \item 数据预处理四步顺序：清洗、集成、变换、归约（第 5 节）
+  \item Sqoop / Kafka / Flume 定位与组件（第 7 节表 1）
+  \item DFS 与 BFS 区别（第 3.4 节）
+  \item requests + BeautifulSoup、XPath、pymysql 三段代码模板
+\end{itemize}
+
+\end{document}
