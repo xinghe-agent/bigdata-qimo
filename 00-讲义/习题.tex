@@ -1,0 +1,700 @@
+% !TEX program = xelatex
+% ============================================================
+%  大数据采集 · 开卷考试讲义模板
+%  编译方式：XeLaTeX（Overleaf 中 Compiler 选 XeLaTeX）
+%  用法：把每章的「知识点 / 代码模板 / 简答题模板」填进去即可，
+%        页码会自动生成，正文从静态网页爬取开始。
+% ============================================================
+\documentclass[11pt,a4paper]{ctexart}
+
+% ---------- 页面与字体 ----------
+\usepackage[margin=2cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\usepackage{parskip}              % 段间空行，不缩进（速查更清楚）
+
+% ---------- 常用包 ----------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{00-讲义/images/}{images/}}
+\usepackage{booktabs}             % 三线表
+\usepackage{longtable}            % 跨页表格
+\usepackage{array}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=2em,itemsep=2pt,topsep=3pt}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue]{hyperref}
+
+% ---------- 颜色 ----------
+\usepackage{xcolor}
+\definecolor{mainblue}{RGB}{31,78,120}
+\definecolor{lightblue}{RGB}{222,235,247}
+\definecolor{lightyellow}{RGB}{255,242,204}
+\definecolor{lightred}{RGB}{252,228,228}
+\definecolor{lightgreen}{RGB}{226,239,218}
+\definecolor{codegray}{RGB}{245,245,245}
+
+% ---------- 标题样式 ----------
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{mainblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% ---------- 页眉页脚 ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small 大数据采集 · 开卷讲义}
+\fancyhead[R]{\small 邢贺}
+\fancyfoot[C]{\small 第 \thepage\ 页}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- 知识点 / 易错点 / 简答题 盒子 ----------
+\usepackage[most]{tcolorbox}
+\newtcolorbox{knowledge}[1][]{   % 知识点：蓝框
+  colback=lightblue, colframe=mainblue, fonttitle=\bfseries,
+  title=知识点, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+\newtcolorbox{warningbox}[1][]{  % 易错点：红框
+  colback=lightred, colframe=red!60!black, fonttitle=\bfseries,
+  title=易错点, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+\newtcolorbox{answerbox}[1][]{   % 简答题模板：黄框
+  colback=lightyellow, colframe=orange!70!black, fonttitle=\bfseries,
+  title=简答题模板, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+\newtcolorbox{designbox}[1][]{   % 设计题模板：绿框
+  colback=lightgreen, colframe=green!50!black, fonttitle=\bfseries,
+  title=设计题模板, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+
+% ---------- 代码排版 ----------
+\usepackage{listings}
+\lstdefinestyle{pythonstyle}{
+  language=Python,
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  stringstyle=\color{red!60!black},
+  commentstyle=\color{green!50!black}\itshape,
+  numbers=left, numberstyle=\tiny\color{gray},
+  numbersep=6pt, frame=single, rulecolor=\color{gray!40},
+  breaklines=true, showstringspaces=false,
+  tabsize=4, xleftmargin=14pt,
+}
+\lstdefinestyle{shellstyle}{
+  language=bash,
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!50!black}\itshape,
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, showstringspaces=false, xleftmargin=4pt,
+}
+% 用法：
+% \begin{lstlisting}[style=pythonstyle,caption={requests 抓取模板}]
+% 代码写在这里
+% \end{lstlisting}
+
+% ============================================================
+\begin{document}
+
+% ============================================================
+\section{静态网页爬取}
+
+\subsubsection*{第 1 题：简述 HTTP 请求过程}
+\textbf{题目：}根据自己的理解，简单描述 HTTP 请求的过程。
+\begin{answerbox}[title=参考答案与解析]
+客户端向服务器发送 HTTP 请求，请求中说明要访问的资源、请求方法及相关信息；
+服务器接收请求并处理，再将处理结果以 HTTP 响应的形式返回客户端；
+客户端读取响应，根据返回的数据展示页面或执行后续操作。
+
+\textbf{理解要点：}记住“发送请求 $\rightarrow$ 服务器处理 $\rightarrow$ 返回响应
+$\rightarrow$ 客户端使用数据”。首次访问域名时通常还涉及 DNS 解析和建立连接；
+HTTPS 还需要建立安全连接。浏览器会解析 HTML 并按需请求图片、样式等资源，
+而 \texttt{requests} 只获取响应，不会自动执行网页 JavaScript 或渲染页面。
+\end{answerbox}
+
+\subsubsection*{第 2 题：发起网络请求的方法}
+\textbf{题目：}基于 requests 模块，下面哪些语句可以发起一次网络请求？
+\begin{enumerate}[label=\Alph*.]
+\item \texttt{requests.get()}
+\item \texttt{requests.post()}
+\item \texttt{requests.response()}
+\item \texttt{requests.text()}
+\end{enumerate}
+\textbf{答案：AB。}
+\textbf{解析：}GET 和 POST 都能发起 HTTP 请求。选项用空括号表示方法名，
+实际调用必须传入 URL，否则会报缺少参数的错误。
+\texttt{Response} 是响应类，\texttt{response.text} 是响应对象的文本属性，
+C、D 不是 Requests 提供的发请求方法。
+
+\subsubsection*{第 3 题：请求参数}
+\textbf{题目：}利用 requests 模块发起 HTTP 请求时可以附带很多参数，下面说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item url 代表发送请求的网址。
+\item headers 为请求添加 HTTP 头部信息，其中 User-Agent 是请求载体的身份标志，可以用作 UA 伪装。
+\item timeout 用于解决请求超时的问题。
+\item params 将作为参数添加到 URL 中，通常对应 URL 中“?”后面的部分。
+\item 在发送 POST 请求时，通常需要添加 data 参数作为 request 的内容。
+\end{enumerate}
+\textbf{答案：ABCDE（按题库）。}
+\textbf{解析：}url 指定地址；headers 提供请求头；params 编码为查询字符串；
+data 常用于提交表单请求体。User-Agent 是客户端自报的信息，不是可靠的身份认证。
+\textbf{措辞说明：}timeout 限制连接或读取等待时间，超时后抛出异常，
+并不能修复网络问题，也不等于整个下载的总时限。POST 不一定有请求体，
+还可通过 \texttt{json=} 提交 JSON、通过 \texttt{files=} 上传文件。
+
+\subsubsection*{第 4 题：响应对象的属性}
+\textbf{题目：}关于 \texttt{requests.get()} 语句，下面说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item 返回一个响应对象。
+\item 返回的响应对象中，status\_code 是头部信息。
+\item 返回的响应对象中，text 是以文本形式的网页源码。
+\item 返回的响应对象中，content 是以文本形式的网页源码。
+\item 返回的响应对象中，apparent\_encoding 是从内容中分析出的响应内容编码方式。
+\end{enumerate}
+\textbf{答案：ACE。}
+\textbf{解析：}\texttt{status\_code} 是状态码，响应头通过 \texttt{headers} 读取；
+\texttt{text} 是解码后的字符串，\texttt{content} 是字节数据。
+\texttt{apparent\_encoding} 是根据内容推测的编码，可能判断错误。
+C 的“网页源码”以返回 HTML 为前提，响应也可能是 JSON、纯文本或其他数据。
+
+\subsubsection*{第 5 题：典型 HTTP 访问步骤}
+\textbf{题目：}一个典型的 HTTP 请求包括以下哪些步骤？
+\begin{enumerate}[label=\Alph*.]
+\item 输入网址，向 Web 服务器发起请求。
+\item 进行 UA 伪装，并将伪装结果发送给 Web 服务器。
+\item Web 服务器接收请求，产生响应。
+\item 浏览器将响应中的 HTML 数据进行渲染。
+\end{enumerate}
+\textbf{答案：ACD。}
+\textbf{解析：}题目描述的是浏览器访问 HTML 页面的典型过程。
+修改 User-Agent 并不是 HTTP 的必要步骤，因此不选 B。
+输入网址和渲染也不是所有 HTTP 客户端必有的行为，例如脚本可直接发送请求。
+
+\subsubsection*{第 6 题：请求基础综合判断}
+\textbf{题目：}下面关于 requests 发送请求的说法，正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item 请求头用来放一些服务器要使用的附加信息。
+\item 请求头中 User-Agent 是请求载体的身份标识。
+\item 常用的请求方法有 GET、POST。
+\item \texttt{requests.get()} 返回一个响应对象。
+\item \texttt{requests.get()} 函数包含很多参数，其中 url 指发送请求的网址，是必须要写的。
+\end{enumerate}
+\textbf{答案：ABCDE。}
+\textbf{解析：}请求头描述客户端、可接受的数据类型等信息。
+User-Agent 描述客户端软件，不能据此确认真实用户身份。
+成功获得 HTTP 响应后返回 Response 对象；网络连接失败等情况可能抛出异常。
+url 可以按位置传入，也可以写成 \texttt{url=...}。
+
+\subsubsection*{第 7 题：区分请求、配置与解析}
+\textbf{题目：}利用 requests 模块发送请求并获得响应，下面哪些代码能实现这一功能？
+\begin{enumerate}[label=\Alph*.]
+\item \texttt{response = requests.post(url=post\_url, data=data, headers=headers)}
+\item \texttt{dic\_obj = response.json()}
+\item 定义如下 headers 字典：
+\begin{lstlisting}[style=pythonstyle]
+headers = {
+    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_12_0) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/72.0.3626.121 Safari/537.36'
+}
+\end{lstlisting}
+\item \texttt{response = requests.get(url=url, params=param, headers=headers)}
+\end{enumerate}
+\textbf{答案：AD。}
+\textbf{解析：}A、D 执行请求并接收响应，前提是相关变量已定义。
+B 只解析已有响应的 JSON 内容，返回值不一定是字典，也可能是列表等；
+C 仅创建字典，不会产生网络请求。代码中的换行显示符已整理为正常 Python 排版。
+
+\subsubsection*{第 8 题：读取响应内容}
+\textbf{题目：}利用 requests 模块发送网络请求并获得响应，关于响应内容的说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item \texttt{print('状态码:', response.status\_code)}：打印状态码。
+\item \texttt{print('text:', response.text)}：以文本形式打印网页源码。
+\item \texttt{print('content:', response.content)}：以字节流形式打印网页源码。
+\item \texttt{print('json数据:', response.json())}：获取 JSON 格式的响应数据。
+\end{enumerate}
+\textbf{答案：ABCD。}
+\textbf{解析：}四项分别读取状态码、字符串、字节数据和 JSON 解析结果。
+打印 \texttt{content} 时通常看到的是 \texttt{bytes} 的表示形式。
+\texttt{json()} 要求响应内容是有效 JSON，否则会抛出解析异常；
+它返回 Python 对象，而不是原始 JSON 字符串，也不能据此判断 HTTP 请求是否成功。
+
+\subsubsection*{第 9 题：HTTP 协议}
+\textbf{题目：}关于 HTTP 协议的说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item HTTP 是应用层协议，用于客户端和服务器之间的通信。
+\item HTTP 是一种无状态协议，每个请求都是独立的。
+\item HTTP 协议只能通过端口 80 进行通信。
+\item HTTPS 是 HTTP 的安全版本，通过 SSL/TLS 进行加密通信。
+\end{enumerate}
+\textbf{答案：ABD。}
+\textbf{解析：}HTTP 本身不自动记忆业务会话，但应用可用 Cookie、Session 等维持状态；
+无状态不等于每次请求都必须新建连接。80 是 HTTP 的默认端口，并非唯一端口；
+HTTPS 默认端口为 443。D 是常见教材表述，现代 HTTPS 使用 TLS，旧 SSL 已淘汰。
+
+\subsubsection*{第 10 题：请求响应模型}
+\textbf{题目：}关于请求响应模型的说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item 客户端发出请求后，服务器响应请求并返回数据。
+\item 请求响应模型是单向的，只能由客户端发起。
+\item 响应通常包括状态行、响应头和响应体。
+\item 响应头中包含的状态码可以指示请求的处理结果。
+\end{enumerate}
+\textbf{题库答案：ACD。}
+\begin{warningbox}[title=易错点：题库答案与严格定义]
+截图中本题作答为 AC，题库判定漏选 D。其考查意图是“状态码反映请求处理结果”。
+但在 HTTP/1.1 中，状态码位于\textbf{状态行}，不属于响应头字段，
+因此 D 的字面表述不严谨；严格按该版本的报文结构判断应选 AC。
+复习时同时记住题库答案和正确概念，不要将状态码与 \texttt{response.headers} 混淆。
+\end{warningbox}
+\textbf{解析：}请求由客户端发出，服务器返回响应，信息交互不是单向传输，B 错。
+C 是省略空行的概括性描述，某些响应没有响应体。
+后续涉及“请求行、状态行、空行”的题目，均按 HTTP/1.1 文本报文理解；
+HTTP/2、HTTP/3 使用不同的帧结构。
+
+\subsubsection*{第 11 题：HTTP 请求报文}
+\textbf{题目：}关于 HTTP 请求报文的说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item 请求报文包括请求行、请求头、空行和请求体。
+\item 请求行包含 HTTP 方法、请求的 URL 和 HTTP 版本。
+\item 请求体用于发送客户端的数据，如表单数据或文件。
+\item 请求头包括服务器返回的数据内容。
+\end{enumerate}
+\textbf{答案：ABC。}
+\textbf{解析：}请求体是可选的，空行用于分隔头部与请求体。
+请求行严格说包含“请求目标”，常见形式是路径及查询字符串，不一定是完整 URL。
+服务器返回的数据通常属于响应体，不是客户端请求头，因此 D 错。
+
+\subsubsection*{第 12 题：HTTP 响应报文}
+\textbf{题目：}关于 HTTP 响应报文的说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item 响应报文包含状态行、响应头、空行和响应体。
+\item 状态行中的状态码表示请求的结果，如 200 表示成功。
+\item 响应头包含服务器返回的数据类型和长度等信息。
+\item 响应体通常为空，只有请求错误时才会包含内容。
+\end{enumerate}
+\textbf{答案：ABC。}
+\textbf{解析：}响应头可通过 Content-Type 描述内容类型、Content-Length 描述长度，
+但这些字段并非每个响应都必须出现。成功获取网页时响应体通常包含 HTML，
+不是只有出错才有内容。HEAD 请求的响应及 204、304 等响应没有响应体。
+
+\subsubsection*{第 13 题：Requests 的安装和使用}
+\textbf{题目：}关于 Requests 库的安装和使用，正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item Requests 库可以通过 pip 命令安装。
+\item Requests 库是 Python 标准库的一部分，不需要额外安装。
+\item 使用 Requests 库可以方便地发送 HTTP 请求。
+\item Requests 库可以直接处理 SSL/TLS 加密的 HTTPS 请求。
+\end{enumerate}
+\textbf{答案：ACD。}
+\textbf{解析：}Requests 是第三方库，可用 \texttt{python -m pip install requests} 安装，
+再通过 \texttt{import requests} 导入。它支持 HTTPS，并默认验证服务器证书。
+已经预装 Requests 的环境可以直接导入，但这不意味着它属于标准库。
+
+\subsubsection*{第 14 题：GET 与 POST}
+\textbf{题目：}关于 Requests 库的请求方法，正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item Requests 库支持 GET、POST、PUT、DELETE 等 HTTP 方法。
+\item Requests 库的 GET 方法用于提交表单数据。
+\item Requests 库的 POST 方法用于发送数据到服务器进行处理。
+\item GET 请求的数据通过 URL 传递，而 POST 请求的数据在请求体中传递。
+\end{enumerate}
+\textbf{答案：ACD（按题库）。}
+\textbf{解析：}常用记忆是“GET 获取资源，POST 提交数据”；D 描述的是常见用法，
+POST 也可以同时带 URL 查询参数。
+\textbf{措辞说明：}HTML 表单也能使用 GET 提交查询参数（如搜索表单），
+因此 B 并非在所有语境下都错误；题库是按请求方法的主要用途进行区分。
+
+\subsubsection*{第 15 题：发送 GET 请求}
+\textbf{题目：}关于使用 Requests 库发送 GET 请求的说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item GET 请求是获取服务器资源的最常用方法。
+\item GET 请求可以携带参数，这些参数包含在 URL 中。
+\item GET 请求的参数可以通过字典形式传递给 Requests 库。
+\item GET 请求的响应通常不包括请求的数据内容。
+\end{enumerate}
+\textbf{答案：ABC。}
+\textbf{解析：}将查询参数字典传给 \texttt{params=}，Requests 会编码到 URL 中。
+D 中的“请求的数据”按题意指想获取的资源；GET 响应通常会返回这些资源。
+不要误解为服务器必须原样回显客户端的查询参数，是否回显取决于接口设计。
+
+\subsubsection*{第 16 题：发送 POST 请求}
+\textbf{题目：}关于使用 Requests 库发送 POST 请求的说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item POST 请求通常用于发送表单数据或上传文件。
+\item POST 请求的数据在 URL 中传递。
+\item 使用 Requests 库发送 POST 请求时，可以通过 data 参数传递表单数据。
+\item POST 请求可以携带文件上传到服务器，文件通过 files 参数传递。
+\end{enumerate}
+\textbf{答案：ACD。}
+\textbf{解析：}表单数据通常用 \texttt{data=}，文件用 \texttt{files=}，JSON 用 \texttt{json=}。
+B 不符合本题对 POST 请求体的考查意图，但并不意味着 POST 的 URL 不能有查询参数。
+数据位于请求体中并不自动保证保密，传输保护应使用 HTTPS。
+
+\subsubsection*{第 17 题：HTTP 状态码}
+\textbf{题目：}关于 HTTP 状态码的说法正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item 200 状态码表示请求成功。
+\item 404 状态码表示请求的资源不存在。
+\item 500 状态码表示服务器内部错误。
+\item 301 状态码表示客户端的请求无效。
+\end{enumerate}
+\textbf{答案：ABC。}
+\textbf{解析：}301 表示永久重定向，并非请求无效；400 才是常见的错误请求状态码。
+按类别记忆：2xx 成功，3xx 重定向，4xx 客户端错误，5xx 服务器错误。
+200 表示 HTTP 层面成功，业务操作是否成功还需结合响应内容判断。
+
+\subsubsection*{第 18 题：自定义请求头}
+\textbf{题目：}关于定制 Requests 库的请求头，正确的是？
+\begin{enumerate}[label=\Alph*.]
+\item 可以通过 headers 参数定制请求头，如设置 User-Agent。
+\item 自定义请求头有助于模拟浏览器行为，避免被目标网站屏蔽。
+\item headers 参数必须包含所有 HTTP 头，否则请求会失败。
+\item 设置 Referer 头可以伪装请求来源。
+\end{enumerate}
+\textbf{答案：ABD（按题库）。}
+\textbf{解析：}headers 可用字典传入，仅需按接口要求设置有关字段，
+Requests 会处理一些默认头部，因此 C 错。
+B 的效果并无保证：修改头部不等于具备浏览器全部行为，也不改变访问权限。
+D 表示 Referer 是客户端可声明的来源信息，不能作为可信的来源证明。
+
+\begin{knowledge}[title=本节易混概念速记]
+\texttt{params}：URL 查询参数；\texttt{data}：常用于表单请求体；
+\texttt{json}：JSON 请求体；\texttt{files}：上传文件；\texttt{headers}：请求头。
+
+\texttt{response.status\_code}：状态码；\texttt{response.headers}：响应头；
+\texttt{response.text}：字符串；\texttt{response.content}：字节数据；
+\texttt{response.json()}：将 JSON 响应解析为 Python 对象。
+
+发起请求用 \texttt{requests.get/post}；获取响应不等于执行 JavaScript；
+设置 timeout 不等于自动重试；HTTP 状态码不等于业务状态码。
+\end{knowledge}
+
+\section{网页解析}
+
+\subsubsection*{第 1 题：用 BeautifulSoup 定位指定标签}
+\textbf{题目：}现有一个网页，代码如下。请基于 BeautifulSoup 的数据解析方法，
+获取下图红圈中 Hadoop 文字对应的 a 标签，给出不少于 5 种方法。
+
+\begin{center}
+\includegraphics[width=\linewidth]{beautifulsoup-hadoop-page.png}
+\end{center}
+
+\begin{lstlisting}[style=pythonstyle,language=HTML,caption={题目给定的 HTML}]
+<html><head><title>BigData Software</title></head>
+<p class="title"><b>BigData Software</b></p>
+<p class="bigdata">There are three famous bigdata softwares; and their names are
+<a href="http://example.com/hadoop" class="software" id="link1">Hadoop</a>,
+<a href="http://example.com/spark" class="software" id="link2">Spark</a> and
+<a href="http://example.com/flink" class="software" id="link3">Flink</a>;
+and they are widely used in real applications.</p>
+<p class="bigdata">...</p>
+</html>
+\end{lstlisting}
+
+\textbf{准备：}安装命令为 \texttt{python -m pip install beautifulsoup4}，
+导入名为 \texttt{bs4}。将上面的完整 HTML 字符串赋给变量 \texttt{html}，再创建解析对象：
+\begin{lstlisting}[style=pythonstyle]
+from bs4 import BeautifulSoup
+soup = BeautifulSoup(html, 'html.parser')
+\end{lstlisting}
+
+\textbf{参考答案：}以下 8 种写法在本题给定的 HTML 中均获取同一个 Hadoop 链接标签，
+任选不少于 5 种即可。每行都是独立方法，不需要依次执行。
+\begin{lstlisting}[style=pythonstyle]
+# 1. First a tag
+target = soup.a
+# 2. First match by tag name
+target = soup.find('a')
+# 3. Match the unique id
+target = soup.find('a', id='link1')
+# 4. Match href using an attribute dictionary
+target = soup.find('a', attrs={'href': 'http://example.com/hadoop'})
+# 5. Match the tag text
+target = soup.find('a', string='Hadoop')
+# 6. CSS selector: id
+target = soup.select_one('a#link1')
+# 7. CSS selector: attribute
+target = soup.select('a[href="http://example.com/hadoop"]')[0]
+# 8. Match class, then take the first result
+target = soup.find_all('a', class_='software')[0]
+\end{lstlisting}
+
+\begin{answerbox}[title=结果与解析]
+上述方法返回的是 BeautifulSoup 的 \texttt{Tag} 对象，对应题目中的标签：
+\begin{lstlisting}[style=pythonstyle,language=HTML]
+<a href="http://example.com/hadoop" class="software" id="link1">Hadoop</a>
+\end{lstlisting}
+打印时属性顺序可能变化，但不影响标签含义。
+\begin{itemize}
+\item 方法 1、2：取第一个 a 标签。本题 Hadoop 恰好是第一个链接，因此有效；页面顺序改变后不一定适用。
+\item 方法 3、4：分别按 id、href 精确定位，不依赖链接出现的顺序。属性字典用 \texttt{attrs=} 传入。
+\item 方法 5：按标签的字符串内容定位。本题 a 标签内是纯文本 Hadoop，可直接匹配；若文字带空白或复杂嵌套，应重新检查匹配条件。
+\item 方法 6、7：使用 CSS 选择器。\texttt{\#link1} 表示 id 为 link1，方括号表示属性条件。
+\item 方法 8：先取得 class 为 software 的所有 a 标签，再用下标 0 取第一个。三个软件链接的 class 相同，单靠该 class 不能唯一识别 Hadoop。
+\end{itemize}
+\end{answerbox}
+
+\textbf{注意：}本题获取的是 a 标签，不是仅提取文字或链接地址。
+
+\section{概述}
+
+\begin{knowledge}
+数据采集的三大要点：\textbf{全面性、实时性、准确性}（按老师 PPT 原话填）。
+典型采集方法：系统日志采集、分布式消息（Kafka）、ETL、网络爬虫。
+\end{knowledge}
+
+\begin{answerbox}
+\textbf{问：什么是大数据采集？}\\
+答：大数据采集是指从传感器、日志文件、Web 页面、数据库等数据源中，
+利用爬虫、日志采集框架、消息系统等技术，获取原始数据并传输到
+存储系统的过程，是大数据处理流程的第一步，后续依次为数据预处理、
+数据存储、数据分析与可视化。
+\end{answerbox}
+
+% ============================================================
+\section{Python 数据操作基础}
+
+\begin{knowledge}
+常用数据类型：int、float、str、list、tuple、dict、set。
+文件读写：\texttt{open()} 配合 \texttt{with} 自动关闭；
+CSV 用 \texttt{csv} 模块或 pandas 的 \texttt{read\_csv / to\_csv}。
+\end{knowledge}
+
+\begin{lstlisting}[style=pythonstyle,caption={文件与 CSV 读写模板}]
+import csv
+
+# 写 CSV
+with open('data.csv', 'w', newline='', encoding='utf-8') as f:
+    writer = csv.writer(f)
+    writer.writerow(['title', 'price'])      # 表头
+    writer.writerow(['示例', 99])
+
+# 读 CSV
+with open('data.csv', encoding='utf-8') as f:
+    for row in csv.DictReader(f):
+        print(row['title'], row['price'])
+\end{lstlisting}
+
+% ============================================================
+\section{网络数据采集（爬虫）}
+
+\subsection{HTTP 基础}
+
+\begin{knowledge}
+请求方法：GET（取数据）、POST（提交数据）。
+状态码：200 成功，301/302 重定向，403 禁止访问，404 不存在，500 服务器错误。
+请求头关键字段：\texttt{User-Agent}（伪装浏览器）、\texttt{Cookie}（登录状态）、
+\texttt{Referer}（来源页面）。
+\end{knowledge}
+
+\subsection{requests + BeautifulSoup}
+
+\begin{lstlisting}[style=pythonstyle,caption={静态页面抓取模板（最常用）}]
+import requests
+from bs4 import BeautifulSoup
+
+url = 'https://example.com/list'
+headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+resp = requests.get(url, headers=headers, timeout=10)
+resp.encoding = resp.apparent_encoding   # 防乱码
+
+soup = BeautifulSoup(resp.text, 'html.parser')
+for item in soup.select('div.item'):     # CSS 选择器
+    title = item.select_one('h2 a').get_text(strip=True)
+    link = item.select_one('h2 a')['href']
+    print(title, link)
+\end{lstlisting}
+
+\subsection{XPath}
+
+\begin{lstlisting}[style=pythonstyle,caption={lxml + XPath 模板}]
+from lxml import etree
+import requests
+
+html = requests.get(url, headers=headers).text
+tree = etree.HTML(html)
+titles = tree.xpath('//div[@class="item"]/h2/a/text()')
+links  = tree.xpath('//div[@class="item"]/h2/a/@href')
+\end{lstlisting}
+
+\begin{knowledge}
+XPath 速查：\texttt{//} 全文查找，\texttt{/} 子节点，\texttt{@} 属性，
+\texttt{text()} 文本，\texttt{[@class="x"]} 按属性筛选，
+\texttt{[contains(text(),"关键词")]} 按文本包含筛选。
+\end{knowledge}
+
+\subsection{爬虫策略}
+
+\begin{knowledge}
+深度优先（DFS）：沿一条链接走到底再回溯，占用内存小，可能陷入深层页面。\\
+广度优先（BFS）：逐层抓取，先抓离种子最近的页面，适合抓全站浅层重要页面，
+但队列占用大。
+\end{knowledge}
+
+\begin{warningbox}
+反爬应对：加 \texttt{User-Agent}、控制请求间隔（\texttt{time.sleep}）、
+使用代理 IP、处理验证码、遵守 \texttt{robots.txt}。
+动态页面（JS 渲染）用 Selenium 或找接口（Network 面板看 XHR 请求）。
+\end{warningbox}
+
+% ============================================================
+\section{Scrapy 框架}
+
+\begin{knowledge}
+五大组件：\textbf{Engine}（引擎，调度中心）、\textbf{Scheduler}（调度器，请求队列）、
+\textbf{Downloader}（下载器）、\textbf{Spider}（解析提取）、
+\textbf{Item Pipeline}（清洗、去重、存储）。
+数据流：Spider 的请求经 Engine 交 Scheduler 入队，Downloader 下载后
+经 Engine 回 Spider 解析，Item 经 Engine 交 Pipeline 处理。
+Spider 与 Pipeline 不直接通信，必须经过 Engine。
+\end{knowledge}
+
+\begin{lstlisting}[style=shellstyle,caption={Scrapy 常用命令}]
+pip install scrapy
+scrapy startproject myproject
+cd myproject
+scrapy genspider example example.com
+scrapy crawl example -o data.csv
+\end{lstlisting}
+
+\begin{lstlisting}[style=pythonstyle,caption={Spider 模板}]
+import scrapy
+
+class ExampleSpider(scrapy.Spider):
+    name = 'example'
+    start_urls = ['https://example.com/list']
+
+    def parse(self, response):
+        for item in response.css('div.item'):
+            yield {
+                'title': item.css('h2 a::text').get(),
+                'link': response.urljoin(item.css('h2 a::attr(href)').get()),
+            }
+        # 翻页
+        next_page = response.css('a.next::attr(href)').get()
+        if next_page:
+            yield response.follow(next_page, self.parse)
+\end{lstlisting}
+
+% ============================================================
+\section{数据预处理}
+
+\begin{knowledge}
+目的：提高数据质量，提升挖掘准确度。
+四大流程（按顺序）：\textbf{数据清洗 → 数据集成 → 数据变换 → 数据归约}。
+清洗处理：缺失值（删除/填充均值/插值）、异常值、重复值、格式不一致。
+\end{knowledge}
+
+\begin{lstlisting}[style=pythonstyle,caption={pandas 清洗模板}]
+import pandas as pd
+
+df = pd.read_csv('data.csv')
+df = df.drop_duplicates()                 # 去重
+df['price'] = df['price'].fillna(df['price'].mean())  # 缺失填充
+df = df.dropna(subset=['title'])          # 关键列缺失则删行
+df.to_csv('clean.csv', index=False)
+\end{lstlisting}
+
+% ============================================================
+\section{数据库与 Python 连接}
+
+\begin{lstlisting}[style=pythonstyle,caption={pymysql 存取模板}]
+import pymysql
+
+conn = pymysql.connect(host='localhost', user='root',
+                       password='123456', database='test',
+                       charset='utf8mb4')
+cursor = conn.cursor()
+cursor.execute(
+    'INSERT INTO books(title, price) VALUES (%s, %s)', ('示例', 99))
+conn.commit()
+cursor.execute('SELECT * FROM books')
+print(cursor.fetchall())
+cursor.close()
+conn.close()
+\end{lstlisting}
+
+\begin{warningbox}
+SQL 拼接要用参数化（\texttt{\%s} 占位），不要用字符串拼接，防注入也防引号报错。
+\end{warningbox}
+
+% ============================================================
+\section{采集框架：Sqoop / Kafka / Flume}
+
+\begin{table}[h]
+  \centering
+  \caption{三大框架对比（设计题选型速查）}
+  \begin{tabular}{lll}
+    \toprule
+    框架 & 定位 & 典型场景 \\
+    \midrule
+    Sqoop & RDBMS $\leftrightarrow$ Hadoop/Hive 数据迁移 & MySQL 数据导入 HDFS/Hive \\
+    Kafka & 分布式消息队列（发布/订阅） & 日志收集、实时流处理缓冲 \\
+    Flume & 分布式日志采集、聚合、传输 & 服务器日志实时采集到 HDFS/Kafka \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{knowledge}
+\textbf{Kafka 组件}：Producer（生产者）、Broker（服务器）、
+Topic（主题分类）、Consumer（消费者）、Partition（分区，并行与容错）。\\
+\textbf{Flume 组件}：Source（数据源）→ Channel（通道，缓存）→ Sink（数据槽，输出）。
+一个 Source 可对应多个 Channel；Channel 分 Memory（快、易丢）与 File（可靠）两种。
+\end{knowledge}
+
+\begin{lstlisting}[style=shellstyle,caption={Sqoop 导入导出命令}]
+# MySQL -> HDFS
+sqoop import --connect jdbc:mysql://localhost:3306/test \
+  --username root --password 123456 \
+  --table books --target-dir /data/books -m 1
+
+# HDFS -> MySQL
+sqoop export --connect jdbc:mysql://localhost:3306/test \
+  --username root --password 123456 \
+  --table books --export-dir /data/books
+\end{lstlisting}
+
+\begin{lstlisting}[style=shellstyle,caption={Flume 配置模板（spooldir -> HDFS）}]
+agent.sources = fileSrc
+agent.channels = memCh
+agent.sinks = hdfsSink
+
+agent.sources.fileSrc.type = spooldir
+agent.sources.fileSrc.spoolDir = /home/student/logs
+agent.sources.fileSrc.channels = memCh
+
+agent.channels.memCh.type = memory
+agent.channels.memCh.capacity = 1000
+
+agent.sinks.hdfsSink.type = hdfs
+agent.sinks.hdfsSink.hdfs.path = hdfs://localhost:9000/flume/logs
+agent.sinks.hdfsSink.channel = memCh
+\end{lstlisting}
+
+% ============================================================
+\section{设计题模板}
+
+\begin{designbox}
+\textbf{场景选型口诀}：\\
+有现成关系数据库要进 Hadoop → \textbf{Sqoop}；\\
+日志实时采集、要削峰缓冲 → \textbf{Flume + Kafka}；\\
+没有原始数据、从网站获取 → \textbf{Scrapy}（大规模用 Scrapy-Redis 分布式）。\\[4pt]
+\textbf{答题结构}：数据源分析 → 工具选型及理由 → 采集流程（画图）→
+预处理 → 存储 → 异常与容错处理。
+\end{designbox}
+
+% ============================================================
+\section*{附录：考前一页速查}
+\addcontentsline{toc}{section}{附录：考前一页速查}
+
+\begin{itemize}
+  \item Scrapy 五大组件与数据流向（第 4 节）
+  \item 数据预处理四步顺序：清洗、集成、变换、归约（第 5 节）
+  \item Sqoop / Kafka / Flume 定位与组件（第 7 节表 1）
+  \item DFS 与 BFS 区别（第 3.4 节）
+  \item requests + BeautifulSoup、XPath、pymysql 三段代码模板
+\end{itemize}
+
+\end{document}

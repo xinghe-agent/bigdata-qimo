@@ -1,0 +1,609 @@
+% !TEX program = xelatex
+% ============================================================
+%  大数据采集 · 知识点讲义
+%  编译方式：XeLaTeX（Overleaf 中 Compiler 选 XeLaTeX）
+%  用法：把每章的「知识点 / 代码模板 / 简答题模板」填进去即可，
+%        页码会自动生成，正文从静态网页爬取开始。
+% ============================================================
+\documentclass[11pt,a4paper]{ctexart}
+
+% ---------- 页面与字体 ----------
+\usepackage[margin=2cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\usepackage{parskip}              % 段间空行，不缩进（速查更清楚）
+
+% ---------- 常用包 ----------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{00-讲义/images/}{images/}}
+\usepackage{booktabs}             % 三线表
+\usepackage{longtable}            % 跨页表格
+\usepackage{array}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=2em,itemsep=2pt,topsep=3pt}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue]{hyperref}
+
+% ---------- 颜色 ----------
+\usepackage{xcolor}
+\definecolor{mainblue}{RGB}{31,78,120}
+\definecolor{lightblue}{RGB}{222,235,247}
+\definecolor{lightyellow}{RGB}{255,242,204}
+\definecolor{lightred}{RGB}{252,228,228}
+\definecolor{lightgreen}{RGB}{226,239,218}
+\definecolor{codegray}{RGB}{245,245,245}
+
+% ---------- 标题样式 ----------
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{mainblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% ---------- 页眉页脚 ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small 大数据采集 · 知识点}
+\fancyhead[R]{\small 邢贺}
+\fancyfoot[C]{\small 第 \thepage\ 页}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- 知识点 / 易错点 / 简答题 盒子 ----------
+\usepackage[most]{tcolorbox}
+\newtcolorbox{knowledge}[1][]{   % 知识点：蓝框
+  colback=lightblue, colframe=mainblue, fonttitle=\bfseries,
+  title=知识点, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+\newtcolorbox{warningbox}[1][]{  % 易错点：红框
+  colback=lightred, colframe=red!60!black, fonttitle=\bfseries,
+  title=易错点, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+\newtcolorbox{answerbox}[1][]{   % 简答题模板：黄框
+  colback=lightyellow, colframe=orange!70!black, fonttitle=\bfseries,
+  title=简答题模板, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+\newtcolorbox{designbox}[1][]{   % 设计题模板：绿框
+  colback=lightgreen, colframe=green!50!black, fonttitle=\bfseries,
+  title=设计题模板, breakable, left=4pt, right=4pt, top=3pt, bottom=3pt, #1}
+
+% ---------- 代码排版 ----------
+\usepackage{listings}
+\lstdefinestyle{pythonstyle}{
+  language=Python,
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  stringstyle=\color{red!60!black},
+  commentstyle=\color{green!50!black}\itshape,
+  numbers=left, numberstyle=\tiny\color{gray},
+  numbersep=6pt, frame=single, rulecolor=\color{gray!40},
+  breaklines=true, showstringspaces=false,
+  tabsize=4, xleftmargin=14pt,
+}
+\lstdefinestyle{shellstyle}{
+  language=bash,
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!50!black}\itshape,
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, showstringspaces=false, xleftmargin=4pt,
+}
+% 用法：
+% \begin{lstlisting}[style=pythonstyle,caption={requests 抓取模板}]
+% 代码写在这里
+% \end{lstlisting}
+
+% ============================================================
+\begin{document}
+
+\section{静态网页爬取}
+\subsection{静态网页与爬取流程}
+静态网页爬取：直接从服务器返回的 HTML 中提取所需数据。
+基本流程：\textbf{发送请求 $\rightarrow$ 获取 HTML $\rightarrow$ 解析数据 $\rightarrow$ 保存数据}。
+Requests 不执行 JavaScript，也不负责渲染页面。
+
+\subsection{HTTP 请求与响应}
+HTTP 是无状态的应用层协议；HTTPS 使用 TLS 保护通信。
+\begin{itemize}
+\item 请求（HTTP/1.1）：请求行、请求头、空行、可选的请求体。
+请求行包含请求方法、请求目标和 HTTP 版本。
+\item 响应（HTTP/1.1）：状态行、响应头、空行、可选的响应体。
+状态码位于状态行，网页内容通常位于响应体。
+\item 常见请求头：User-Agent 描述客户端；Cookie 携带会话相关信息；Referer 声明来源页面。
+\end{itemize}
+
+\subsection{GET 与 POST}
+\begin{itemize}
+\item \textbf{GET}：主要用于获取资源，查询参数通常放在 URL 中。
+\item \textbf{POST}：主要用于提交数据，请求体可携带表单、JSON 或文件；URL 也可带查询参数。
+\end{itemize}
+\begin{lstlisting}[style=pythonstyle]
+requests.get(url, params={'key': 'value'}, timeout=10)
+requests.post(url, data={'key': 'value'}, timeout=10)
+\end{lstlisting}
+
+\subsection{Requests 常用参数}
+安装：\texttt{pip install requests}；导入：\texttt{import requests}。
+
+\begin{tabular}{@{}lp{0.73\linewidth}@{}}
+\toprule
+参数 & 作用 \\
+\midrule
+\texttt{url} & 请求地址，必填。 \\
+\texttt{params} & URL 查询参数，常传入字典。 \\
+\texttt{data} & 请求体数据；传入字典时通常编码为表单。 \\
+\texttt{json} & 将 Python 对象编码为 JSON 请求体。 \\
+\texttt{headers} & 请求头字典。 \\
+\texttt{timeout} & 连接或读取等待超时，单位为秒；不是整个下载的总时限。 \\
+\texttt{files} & 上传文件。 \\
+\bottomrule
+\end{tabular}
+
+\newpage
+\subsection{响应对象}
+设 \texttt{response} 为请求返回的响应对象：
+
+\begin{tabular}{@{}lp{0.58\linewidth}@{}}
+\toprule
+属性或方法 & 含义 \\
+\midrule
+\texttt{status\_code} & HTTP 状态码。 \\
+\texttt{headers} & 响应头。 \\
+\texttt{text} & 解码后的文本（\texttt{str}）。 \\
+\texttt{content} & 原始字节数据（\texttt{bytes}）。 \\
+\texttt{encoding} & 文本解码使用的编码，可手动设置。 \\
+\texttt{apparent\_encoding} & 根据内容推测的编码，不保证准确。 \\
+\texttt{json()} & 将有效 JSON 响应解析为 Python 对象。 \\
+\bottomrule
+\end{tabular}
+
+\textbf{注意：}\texttt{text} 是属性，不是方法，应写作
+\texttt{response.text}，不能写成 \texttt{response.text()}。
+它得到的是响应体解码后的字符串；如果服务器返回 HTML，得到的就是 HTML 字符串，
+如果返回其他内容，则不一定是 HTML。
+\begin{lstlisting}[style=pythonstyle]
+html = response.text
+\end{lstlisting}
+
+\subsection{状态码与异常处理}
+\textbf{状态码：}200 成功；301 永久重定向；302 临时重定向；
+403 禁止访问；404 未找到资源；500 服务器内部错误。
+
+\textbf{异常：}\texttt{Timeout} 表示超时，\texttt{ConnectionError} 表示连接异常。
+
+\texttt{requests.exceptions.RequestException} 可统一捕获请求相关异常。
+
+\subsection{raise\_for\_status() 的作用}
+\texttt{response.raise\_for\_status()} 用于\textbf{检查 HTTP 响应是否出错}：
+\begin{itemize}
+\item 状态码为 \textbf{4xx 或 5xx}：抛出 \texttt{HTTPError} 异常。
+\item 其他状态码：不抛异常，继续执行。
+\end{itemize}
+
+\begin{lstlisting}[style=pythonstyle]
+response = requests.get(url, timeout=10)
+response.raise_for_status()  # 例如 404、500 会在这里报错
+\end{lstlisting}
+
+这样可以避免把 HTTP 错误页面当作正常数据继续处理。
+
+\section{网页数据解析}
+本章主要介绍定位 HTML 目标元素的三种方式：使用 BeautifulSoup 的
+\texttt{find()} 和 \texttt{find\_all()} 方法，使用 BeautifulSoup 的
+\texttt{select()} 和 \texttt{select\_one()} 方法配合 CSS 选择器，以及使用
+\texttt{lxml.etree} 的 \texttt{xpath()} 方法配合 XPath 表达式。
+
+\subsection{使用 BeautifulSoup 的方法定位元素}
+\texttt{find()} 和 \texttt{find\_all()} 是 BeautifulSoup 提供的查找方法，
+可以通过\textbf{标签名、属性及其组合}定位目标元素。
+
+\begin{tabular}{@{}lll@{}}
+\toprule
+方法 & 作用 & 未找到时 \\
+\midrule
+\texttt{find()} & 返回第一个匹配元素 & 返回 \texttt{None} \\
+\texttt{find\_all()} & 返回所有匹配元素组成的结果集 & 返回空结果集 \\
+\bottomrule
+\end{tabular}
+
+使用前，先将 HTML 解析为 BeautifulSoup 对象：
+\begin{lstlisting}[style=pythonstyle]
+from bs4 import BeautifulSoup
+
+soup = BeautifulSoup(html, "html.parser")
+\end{lstlisting}
+
+常见定位方式如下：
+
+\begingroup
+\small
+\begin{longtable}{@{}p{0.16\linewidth}p{0.47\linewidth}p{0.30\linewidth}@{}}
+\toprule
+定位方式 & 示例 & 含义 \\
+\midrule
+\endhead
+标签名 & \texttt{soup.find("h1")} & 查找第一个 \texttt{h1} 元素。 \\
+id 属性 & \texttt{soup.find(id="title")} & 查找 id 为 \texttt{title} 的元素。 \\
+class 属性 & \texttt{soup.find(class\_="intro")} & 查找 class 包含 \texttt{intro} 的第一个元素。 \\
+其他属性 & \texttt{soup.find("a",}\newline\texttt{\phantom{soup.}href="https://example.com")} & 查找指定地址的第一个链接元素。 \\
+标签与属性组合 & \texttt{soup.find("div",}\newline\texttt{\phantom{soup.}class\_="chapter")} & 查找 class 包含 \texttt{chapter} 的第一个 \texttt{div}。 \\
+所有匹配元素 & \texttt{soup.find\_all("a")} & 查找所有 \texttt{a} 元素。 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\textbf{注意：}\texttt{class} 是 Python 关键字，因此作为参数名时写成
+\texttt{class\_}。
+
+上述 \texttt{find()} 都可以替换为 \texttt{find\_all()}，
+以获取全部匹配结果。
+
+\subsection{使用 CSS 选择器定位元素}
+CSS 选择器是一套通过\textbf{标签、属性和层级关系}描述目标元素的规则。
+在 BeautifulSoup 中，通过以下方法使用：
+
+\begin{tabular}{@{}lll@{}}
+\toprule
+方法 & 作用 & 未找到时 \\
+\midrule
+\texttt{select\_one()} & 返回第一个匹配元素 & 返回 \texttt{None} \\
+\texttt{select()} & 返回所有匹配元素组成的列表 & 返回空列表 \\
+\bottomrule
+\end{tabular}
+
+常见选择器如下：
+
+\begingroup
+\small
+\begin{longtable}{@{}p{0.13\linewidth}p{0.16\linewidth}p{0.40\linewidth}p{0.22\linewidth}@{}}
+\toprule
+类型 & 语法 & 示例 & 含义 \\
+\midrule
+\endhead
+标签选择器 & 标签名 & \texttt{soup.select("a")} & 所有 \texttt{a} 元素。 \\
+id 选择器 & \texttt{\#}id值 & \texttt{soup.select("\#title")} & id 为 \texttt{title} 的元素。 \\
+class 选择器 & \texttt{.}类名 & \texttt{soup.select(".intro")} & class 包含 \texttt{intro} 的元素。 \\
+标签与 class 组合 & 标签名\texttt{.}类名 & \texttt{soup.select("div.chapter")} & class 包含 \texttt{chapter} 的 \texttt{div}。 \\
+属性选择器 & \texttt{[}属性名\texttt{="}值\texttt{"]} & \texttt{soup.select(}\newline\texttt{'a[href="https://example.com"]')} & 指定地址的 \texttt{a} 元素。 \\
+后代选择器 & 祖先\quad 后代 & \texttt{soup.select(".book a")} & \texttt{.book} 内所有层级的 \texttt{a}。 \\
+子元素选择器 & 父元素 \texttt{>} 子元素 & \texttt{soup.select(".book > a")} & \texttt{.book} 的直接子元素中的 \texttt{a}。 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\textbf{注意：}空格表示任意层级的后代，\texttt{>} 只表示直接下一层。
+只需第一个匹配结果时，将 \texttt{select()} 换成 \texttt{select\_one()}。
+
+\subsection{使用 lxml.etree 定位元素}
+\texttt{etree.fromstring()} 将 XML 字符串解析成元素树，并返回\textbf{根元素对象}；
+通过这个对象，可以访问树中的子元素。
+
+\textbf{理解整个过程：}以下使用 \texttt{lxml.html} 解析 HTML。
+\begin{lstlisting}[style=pythonstyle]
+from lxml import html
+
+tree = html.fromstring(html_text)
+\end{lstlisting}
+
+\begin{center}
+\begin{tabular}{c}
+HTML 字符串（\texttt{html\_text}） \\
+$\downarrow$ \\
+\texttt{html.fromstring(html\_text)} \\
+$\downarrow$ \\
+解析并形成元素树，返回 HTML 元素对象（\texttt{tree}） \\
+$\downarrow$ \\
+通过该对象使用 XPath 定位元素和提取数据
+\end{tabular}
+\end{center}
+
+\textbf{注意：}这里的 \texttt{html.fromstring()} 来自 \texttt{lxml.html}，
+按 HTML 规则解析；前面的 \texttt{etree.fromstring()} 默认按 XML 规则解析。
+\texttt{tree} 是变量名，保存的是元素对象，并不是 \texttt{ElementTree} 对象。
+
+\subsubsection{第一节：XPath 基本语法}
+
+\textbf{1. XPath 是什么？}
+
+XPath 是一种用于在 HTML/XML 树状结构中定位节点的路径表达式。
+
+lxml 提供 \texttt{xpath()} 方法，用于执行 XPath 表达式，在 HTML 树状结构中查找指定元素。
+
+简单理解：
+
+\begin{itemize}
+\item XPath：规定要查找什么位置。
+\item \texttt{xpath()}：执行 XPath 查询。
+\end{itemize}
+
+\textbf{2. 常见 XPath 表达式}
+
+\begin{longtable}{@{}p{0.40\linewidth}p{0.55\linewidth}@{}}
+\toprule
+表达式 & 含义 \\
+\midrule
+\endhead
+\texttt{//h1} & 查找所有 h1 标签 \\
+\texttt{/html/body/div} & 按照直接层级关系定位 div \\
+\texttt{//div[@class="book"]} & 查找 class 为 book 的 div \\
+\texttt{//h1[@id="title"]} & 查找 id 为 title 的 h1 \\
+\texttt{//h1/text()} & 提取 h1 标签中的文本 \\
+\texttt{//a/@href} & 提取 a 标签的 href 属性 \\
+\texttt{//div/*} & 查找 div 下的所有直接子元素 \\
+\bottomrule
+\end{longtable}
+
+\textbf{3. 结合代码理解}
+
+\begin{lstlisting}[style=pythonstyle]
+from lxml import html
+
+html_text = """
+<html>
+    <body>
+        <div class="book">
+            <h1 id="title">Python学习</h1>
+            <p>学习网页数据采集</p>
+            <a href="https://example.com">查看详情</a>
+        </div>
+    </body>
+</html>
+"""
+
+tree = html.fromstring(html_text)
+
+# 查找 h1 标签
+result1 = tree.xpath("//h1")
+
+# 提取 h1 标签中的文本
+result2 = tree.xpath("//h1/text()")
+
+# 根据 class 属性定位 div
+result3 = tree.xpath('//div[@class="book"]')
+
+# 提取 a 标签的 href 属性
+result4 = tree.xpath("//a/@href")
+
+print(result2)
+print(result4)
+\end{lstlisting}
+
+输出：
+
+\begin{lstlisting}[style=pythonstyle,language={}]
+['Python学习']
+['https://example.com']
+\end{lstlisting}
+
+这里重点理解：
+
+\begin{itemize}
+\item \texttt{//h1}：找到 h1 标签，返回元素对象列表。
+\item \texttt{//h1/text()}：提取 h1 标签内部的文本。
+\item \texttt{//a/@href}：提取 a 标签的 href 属性值。
+\item \texttt{//div[@class="book"]}：通过属性条件筛选元素。
+\end{itemize}
+
+\textbf{4. XPath 常用符号}
+
+\begin{longtable}{@{}p{0.40\linewidth}p{0.55\linewidth}@{}}
+\toprule
+符号 & 含义 \\
+\midrule
+\endhead
+\texttt{/} & 按照直接层级关系定位 \\
+\texttt{//} & 查找后代节点；开头的 // 从文档查找，.// 从当前节点查找 \\
+\texttt{*} & 任意元素 \\
+\texttt{@} & 表示元素属性 \\
+\texttt{text()} & 获取文本节点 \\
+\texttt{[]} & 添加筛选条件 \\
+\bottomrule
+\end{longtable}
+
+\textbf{本节核心记忆：} XPath 通过标签名称、层级关系、属性等条件定位 HTML 节点。使用 \texttt{text()} 提取文本，使用 \texttt{@属性名} 提取属性值。
+
+\subsubsection{第二节：XPath 定位与数据提取}
+
+\textbf{1. xpath() 的返回结果}
+
+lxml 使用 \texttt{xpath()} 方法执行 XPath 表达式，查询结果通常以列表形式返回。根据表达式的不同，列表中的元素也不同：
+
+\begin{longtable}{@{}p{0.40\linewidth}p{0.55\linewidth}@{}}
+\toprule
+XPath 表达式 & 返回结果 \\
+\midrule
+\endhead
+\texttt{//h2} & HTML 元素对象列表 \\
+\texttt{//h2/text()} & 文本字符串列表 \\
+\texttt{//a/@href} & 属性值字符串列表 \\
+\bottomrule
+\end{longtable}
+
+例如，\texttt{//h2} 定位标签，得到的是元素对象；\texttt{//h2/text()} 提取标签中的文本，得到的是字符串。
+
+\textbf{2. 批量定位与提取}
+
+实际网页中通常有多个结构相同的元素，例如商品列表或图书列表。可以先定位所有目标元素，再通过循环逐个提取其中的数据。
+
+\textbf{3. 综合代码示例}
+
+\begin{lstlisting}[style=pythonstyle]
+from lxml import html
+
+html_text = """
+<html>
+    <body>
+        <div class="book">
+            <h2>Python基础</h2>
+            <p>价格：39元</p>
+            <a href="/python">查看详情</a>
+        </div>
+
+        <div class="book">
+            <h2>数据分析</h2>
+            <p>价格：49元</p>
+            <a href="/data">查看详情</a>
+        </div>
+    </body>
+</html>
+"""
+
+tree = html.fromstring(html_text)
+
+# 定位所有图书元素
+books = tree.xpath('//div[@class="book"]')
+
+# 逐个提取图书信息
+for book in books:
+    title = book.xpath("./h2/text()")[0]
+    price = book.xpath("./p/text()")[0]
+    link = book.xpath("./a/@href")[0]
+
+    print(title, price, link)
+\end{lstlisting}
+
+输出：
+
+\begin{lstlisting}[style=pythonstyle,language={}]
+Python基础 价格：39元 /python
+数据分析 价格：49元 /data
+\end{lstlisting}
+
+这里重点理解：
+
+\begin{itemize}
+\item \texttt{books}：包含所有图书元素对象的列表。
+\item \texttt{for book in books}：逐个遍历图书元素。
+\item \texttt{./h2/text()}：从当前图书元素中提取 h2 标签的文本。
+\item \texttt{./a/@href}：从当前图书元素中提取 a 标签的 href 属性。
+\item \texttt{[0]}：取查询结果列表中的第一个元素。
+\end{itemize}
+
+其中，\texttt{.} 表示当前节点，\texttt{./} 表示从当前节点开始定位。
+
+注意：如果 XPath 没有匹配到内容，返回的是空列表，此时直接使用 \texttt{[0]} 会产生索引错误。
+
+\textbf{本节核心记忆：} \texttt{xpath()} 通常返回列表；可以先定位多个元素，再通过循环逐个提取文本和属性。
+
+\subsubsection{第三节：综合应用}
+
+\textbf{1. 任务说明}
+
+以图书信息采集为例，使用 requests 获取网页，再通过 lxml 和 XPath 提取图书名称、价格和详情页链接。
+
+练习网站：\href{https://books.toscrape.com/}{Books to Scrape}，这是一个用于练习网页数据采集的网站。
+
+\textbf{网页源代码片段（截图所示部分）}
+
+以下为 Books to Scrape 首页的文档开头和部分头部源码，保留截图中的内容，压缩空行。
+这是源码片段，尚未包含后面的图书列表和文档结束标签。
+
+\begin{lstlisting}[style=pythonstyle,language=HTML]
+<!DOCTYPE html>
+<!--[if lt IE 7]> <html lang="en-us" class="no-js lt-ie9 lt-ie8 lt-ie7"> <![endif]-->
+<!--[if IE 7]> <html lang="en-us" class="no-js lt-ie9 lt-ie8"> <![endif]-->
+<!--[if IE 8]> <html lang="en-us" class="no-js lt-ie9"> <![endif]-->
+<!--[if gt IE 8]><!--> <html lang="en-us" class="no-js"> <!--<![endif]-->
+    <head>
+        <title>
+    All products | Books to Scrape - Sandbox
+</title>
+
+        <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+        <meta name="created" content="24th Jun 2016 09:29" />
+        <meta name="description" content="" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="robots" content="NOARCHIVE,NOCACHE" />
+
+        <!-- Le HTML5 shim, for IE6-8 support of HTML elements -->
+        <!--[if lt IE 9]>
+        <script src="//html5shim.googlecode.com/svn/trunk/html5.js"></script>
+        <![endif]-->
+
+        <link rel="shortcut icon" href="static/oscar/favicon.ico" />
+        <link rel="stylesheet" type="text/css" href="static/oscar/css/styles.css" />
+        <link rel="stylesheet" href="static/oscar/js/bootstrap-datetimepicker/bootstrap-datetimepicker.css" />
+        <link rel="stylesheet" type="text/css" href="static/oscar/css/datetimepicker.css" />
+\end{lstlisting}
+
+\textbf{2. 完整代码示例}
+
+\begin{lstlisting}[style=pythonstyle]
+import requests
+from lxml import html
+from urllib.parse import urljoin
+
+# 获取网页
+url = "https://books.toscrape.com/"
+response = requests.get(url, timeout=10)
+response.raise_for_status()
+response.encoding = "utf-8"
+
+# 解析 HTML
+tree = html.fromstring(response.text)
+
+# 定位当前页面的所有图书
+books = tree.xpath('//article[@class="product_pod"]')
+
+# 提取每本图书的信息
+for book in books:
+    title = book.xpath(".//h3/a/@title")[0]
+    price = book.xpath('.//p[@class="price_color"]/text()')[0]
+    href = book.xpath(".//h3/a/@href")[0]
+
+    # 将相对链接转换为完整 URL
+    detail_url = urljoin(url, href)
+
+    print("书名：", title)
+    print("价格：", price)
+    print("详情页：", detail_url)
+    print("-" * 30)
+\end{lstlisting}
+
+实际运行输出（仅展示第一本图书，其余结果省略）：
+\begin{lstlisting}[style=pythonstyle,language={},numbers=none]
+书名： A Light in the Attic
+价格： £51.77
+详情页： https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html
+\end{lstlisting}
+
+
+\textbf{3. 代码执行过程}
+
+\begin{enumerate}
+\item \texttt{requests.get(url)}：发送请求，获取网页响应对象。
+\item \texttt{response.text}：从响应对象中获取 HTML 字符串。
+\item \texttt{html.fromstring()}：将 HTML 字符串解析成 HTML 元素对象。
+\item \texttt{tree.xpath()}：定位网页中的图书元素。
+\item \texttt{book.xpath()}：从每本图书对应的元素中提取名称、价格和链接。
+\item \texttt{urljoin()}：将网页中的相对链接转换为完整 URL。
+\end{enumerate}
+
+\textbf{本节核心记忆：}
+
+requests 负责获取网页，lxml 负责解析 HTML，XPath 负责定位和提取数据。实际采集时，通常先定位重复的数据元素，再循环提取每个元素中的具体字段。
+
+\subsubsection{元素筛选与内容提取}
+\texttt{xpath()} 返回什么，取决于表达式最终选中的内容：
+
+\begin{longtable}{@{}lll@{}}
+\toprule
+表达式 & 含义 & 返回结果 \\
+\midrule
+\endhead
+\texttt{//a} & 选择 \texttt{a} 元素 & 元素对象列表 \\
+\texttt{//a[@href]} & 选择具有 \texttt{href} 属性的 \texttt{a} 元素 & 元素对象列表 \\
+\texttt{//a/text()} & 提取 \texttt{a} 的直接文本 & 字符串列表 \\
+\texttt{//a/@href} & 提取 \texttt{a} 的 \texttt{href} 属性值 & 字符串列表 \\
+\bottomrule
+\end{longtable}
+
+\textbf{方括号 \texttt{[]} 用于筛选元素；\texttt{/text()} 和
+\texttt{/@}属性名用于提取内容。}
+元素对象可以继续调用 \texttt{.xpath()}，字符串不可以。
+
+\section{动态网页}
+% 在此补充动态网页的知识点。
+
+\end{document}
